@@ -386,8 +386,11 @@ as its own policy; the library doesn't require it.
 
 ## 14. The book: coverage, schema, durability (Q13)
 
-Every state change appends exactly one event: room/registered implied
-by construction, binding/claimed (via service), contract/changed,
+Every state change appends exactly one event. Two declared event
+types — room/registered and binding/claimed — are RESERVED shapes no
+src code emits (registration and binding claims mutate service state
+without book rows on this branch; a host wanting them logged emits
+them itself). The book emits: contract/changed,
 bid/created, bid/replaced, bid/amended, bid/cancelled, bid/staled,
 bid/substituted, bid/suspended, bid/reactivated, bid/lapsed,
 bid/consumed, grant/offered, grant/accepted, grant/declined,
@@ -470,9 +473,12 @@ participant count); lapse at three ignored offers; backoff caps;
 Idempotency under transport retries: terminal receipts are idempotent
 (a repeated release/revoke/decline of a terminal grant returns the
 SAME receipt; `terminate` short-circuits on the existing record); a
-repeated accept throws (the grant is no longer 'offered'); a repeated
-createBid under the same bidId is a REPLACE (revision bump) by design,
-not an error; `noteSpeech` re-arms the hold harmlessly;
+repeated accept throws (the grant is no longer 'offered'). A RETRIED
+createBid with the same bidId THROWS ('bid already exists') — it is
+not idempotent; the REPLACE semantics bind the PARTICIPANT, not the
+id: a participant's new bid while they have one open/stale/suspended
+updates the EXISTING bid under its original bidId (revision bump,
+createdAt preserved). `noteSpeech` re-arms the hold harmlessly;
 `receiptFor` is a pure re-fetch. A transport that may retry mutating
 calls should key them accordingly; only the terminal path is
 replay-safe by construction.
